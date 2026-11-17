@@ -361,6 +361,10 @@ function ns.UFO_BuildHealthBarSection(parent, y, ctx)
                     if gc then d.gradientColor = { r=gc.r, g=gc.g, b=gc.b }
                     else d.gradientColor = nil end
                     d.healthColorMode = dynMode
+                    -- Never copied to or from the player frame.
+                    if key ~= "player" and optState.selectedUnit ~= "player" then
+                        d.reactionColorOthers = src.reactionColorOthers
+                    end
                     for _, ck in ipairs(DYN_STOP_KEYS) do
                         local sc = src[ck]
                         if sc then d[ck] = { r=sc.r, g=sc.g, b=sc.b } else d[ck] = nil end
@@ -388,6 +392,8 @@ function ns.UFO_BuildHealthBarSection(parent, y, ctx)
                     if not colEq(d.gradientColor, src.gradientColor) then return false end
                     if (d.gradientDir or "HORIZONTAL") ~= (src.gradientDir or "HORIZONTAL") then return false end
                     if (d.healthColorMode or "none") ~= (src.healthColorMode or "none") then return false end
+                    if key ~= "player" and optState.selectedUnit ~= "player"
+                       and (d.reactionColorOthers or false) ~= (src.reactionColorOthers or false) then return false end
                     for _, ck in ipairs(DYN_STOP_KEYS) do
                         if not colEq(d[ck], src[ck]) then return false end
                     end
@@ -426,6 +432,12 @@ function ns.UFO_BuildHealthBarSection(parent, y, ctx)
                   get=function() return SVal("healthColorMode", "none") end,
                   -- RefreshPage re-runs the stop swatches' show/hide pass.
                   set=function(v) SSet("healthColorMode", v); ReloadAndUpdate(); UpdatePreview(); EllesmereUI:RefreshPage() end },
+                { type="toggle", label="Reaction Color for Others",
+                  tooltip="Only friendly players use the fill color set here. NPCs and hostile players are colored by reaction instead: hostile, neutral, friendly and tapped, as set in Enemy Colors.",
+                  disabled=function() return optState.selectedUnit == "player" end,
+                  disabledTooltip="This option does not apply to the player frame.",
+                  get=function() return SVal("reactionColorOthers", false) end,
+                  set=function(v) SSet("reactionColorOthers", v); UpdatePreview() end },
                 { type="toggle", label="Enable Gradient",
                   get=function() return SVal("gradientEnabled", false) end,
                   set=function(v) SSet("gradientEnabled", v); ReloadAndUpdate(); UpdatePreview(); EllesmereUI:RefreshPage() end },

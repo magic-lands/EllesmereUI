@@ -2296,6 +2296,28 @@ local function UF_SecretSafeHealthColor(self, event, unit)
     end
 end
 
+-- "Reaction Color for Others": friendly players keep the frame's own fill; NPCs
+-- and hostile players take the reaction palette. An unreadable friend flag
+-- keeps the fill. Fields on ns: this chunk sits near the 200-local cap.
+function ns.UF_ReactionForOthers(s, unit)
+    if not (s and s.reactionColorOthers and unit and UnitExists(unit)) then return false end
+    if not (UnitIsPlayer(unit) or UnitInPartyIsAI(unit)) then return true end
+    local friend = UnitIsFriend("player", unit)
+    if issecretvalue(friend) then return false end
+    return not friend
+end
+
+-- The flat color an "other" unit takes: offline gray, tapped gray, then reaction.
+function ns.UF_OthersColor(unit)
+    local colors = ns.Colors
+    if not UnitIsConnected(unit) then return colors.disconnected end
+    if not UnitPlayerControlled(unit) and UnitIsTapDenied(unit) then return colors.tapped end
+    local reaction = UnitReaction(unit, "player")
+    -- Secret check first: testing a secret value throws.
+    if not issecretvalue(reaction) and reaction then return colors.reaction[reaction] end
+    return nil
+end
+
 -- `unit` is optional and used only to converge the setup paint with the repaint
 -- paint (see the PostUpdateColor call at the tail of the non-dark branch). It is
 -- passed by every caller that has it; Health elements never get `__owner`
@@ -2376,6 +2398,17 @@ local function ApplyDarkTheme(health, unit)
             local cBg   = uSettings and uSettings.customBgColor
             local classColored = uSettings and uSettings.healthClassColored
             local bgClassColored = uSettings and uSettings.bgClassColored
+            -- An NPC or hostile player under Reaction for Others takes the flat
+            -- reaction color; with no readable reaction it keeps the user's fill.
+            -- The flag is read here so a frame with it off pays one field read.
+            local oc = uSettings and uSettings.reactionColorOthers
+                and ns.UF_ReactionForOthers(uSettings, unit) and ns.UF_OthersColor(unit) or nil
+            local others = oc ~= nil
+            if others then
+                color = oc
+                self:SetStatusBarColor(oc:GetRGB())
+                cFill, classColored = nil, false
+            end
             -- Base fill color (custom, or oUF's class/reaction color); gradient
             -- applies additively when enabled, otherwise flat.
             -- haveBase/baseSecret are PLAIN booleans standing in for bR: on an
@@ -2387,7 +2420,10 @@ local function ApplyDarkTheme(health, unit)
             -- reaction): the whole point is that the fill tracks damage taken. It
             -- does not displace the spatial Gradient below -- it becomes that
             -- gradient's start color, so the two compose.
-            local haveDyn, dR, dG, dB, dSecret = ns.UF_DynamicHealthColor(unit, uSettings)
+            local haveDyn, dR, dG, dB, dSecret = false
+            if not others then
+                haveDyn, dR, dG, dB, dSecret = ns.UF_DynamicHealthColor(unit, uSettings)
+            end
             if haveDyn then
                 bR, bG, bB = dR, dG, dB
                 haveBase, baseSecret = true, dSecret
@@ -2408,6 +2444,10 @@ local function ApplyDarkTheme(health, unit)
             -- element already applied is correct, so a restricted unit keeps a flat bar.
             if uSettings and uSettings.gradientEnabled and haveBase and not baseSecret then
                 local gc = uSettings.gradientColor
+                -- Reaction for Others stays flat but still goes through the gradient
+                -- call (both ends the reaction color): Bar Opacity lives in these
+                -- endpoint alphas, and it replaces the previous unit's gradient.
+                if others then gc = oc end
                 -- A gradient overrides region alpha, so Bar Opacity is baked into
                 -- the gradient endpoint alphas instead of SetAlpha.
                 local ga = uSettings.healthBarOpacity or 90
