@@ -373,6 +373,11 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         -- UnitHealthPercent.
         local pvDynR, pvDynG, pvDynB = ns.UF_PreviewDynamicColor(settings, optState._previewHealthPct or 0.70)
         if pvDynR then hR, hG, hB = pvDynR, pvDynG, pvDynB end
+        -- Reaction Color for Others outranks them: a non-friendly unit's flat color.
+        do
+            local oR, oG, oB = ns.UF_PreviewOthersColor(unitKey, settings)
+            if oR then hR, hG, hB = oR, oG, oB end
+        end
         -- Class-colored background (designer shows the player's class), else custom.
         local bgClassCC
         if settings.bgClassColored then
@@ -422,7 +427,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
     healthFill:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
     healthFill:SetPoint("BOTTOMLEFT", health, "BOTTOMLEFT", 0, 0)
     healthFill:SetWidth(math.floor(frameW * (optState._previewHealthPct or 0.70) + 0.5))
-    PV_FillColor(healthFill, nil, hR, hG, hB, (not isDarkTheme) and settings.gradientEnabled, settings.gradientColor, settings.gradientDir, hA)
+    PV_FillColor(healthFill, nil, hR, hG, hB, (not isDarkTheme) and settings.gradientEnabled and not ns.UF_PreviewOthersColor(unitKey, settings), settings.gradientColor, settings.gradientDir, hA)
     healthFill:SetAlpha(hA)
     pf._healthFill = healthFill
     pf._hR, pf._hG, pf._hB, pf._hA = hR, hG, hB, hA
@@ -862,7 +867,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         local texPath = (ns.healthBarTextures or {})[texKey]
 
         if texPath then
-            PV_FillColor(healthFill, texPath, hR, hG, hB, (not isDarkTheme) and settings.gradientEnabled, settings.gradientColor, settings.gradientDir, hA)
+            PV_FillColor(healthFill, texPath, hR, hG, hB, (not isDarkTheme) and settings.gradientEnabled and not ns.UF_PreviewOthersColor(unitKey, settings), settings.gradientColor, settings.gradientDir, hA)
         end
         if pf._powerFill and powerH > 0 then
             local txR, txG, txB
@@ -2514,6 +2519,11 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 -- build-time twin); resolved at the preview's fake health percent.
                 local uDynR, uDynG, uDynB = ns.UF_PreviewDynamicColor(s, optState._previewHealthPct or 0.70)
                 if uDynR then uHR, uHG, uHB = uDynR, uDynG, uDynB end
+                -- Reaction Color for Others (see the build-time twin).
+                do
+                    local oR, oG, oB = ns.UF_PreviewOthersColor(unitKey, s)
+                    if oR then uHR, uHG, uHB = oR, oG, oB end
+                end
                 -- Class-colored background (designer shows the player's class), else custom.
                 local uBgClassCC
                 if s.bgClassColored then
@@ -2565,7 +2575,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 if healthFill then
                     local hGA = s.healthBarOpacity or 90
                     if hGA > 1.0 then hGA = hGA / 100 end
-                    PV_FillColor(healthFill, curTexPath, uHR, uHG, uHB, (not isDark) and s.gradientEnabled, s.gradientColor, s.gradientDir, hGA)
+                    PV_FillColor(healthFill, curTexPath, uHR, uHG, uHB, (not isDark) and s.gradientEnabled and not ns.UF_PreviewOthersColor(unitKey, s), s.gradientColor, s.gradientDir, hGA)
                 end
                 if pf._powerFill then
                     local pvFR, pvFG, pvFB

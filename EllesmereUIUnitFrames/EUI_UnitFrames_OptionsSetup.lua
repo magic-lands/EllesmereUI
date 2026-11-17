@@ -645,7 +645,10 @@ local function SetupOptionsPanel()
         -- unit is the player with no boss classification -- substitute the red
         -- preview color instead of the player's class color.
         ApplyDarkTheme(h)
-        if h.colorClass then
+        -- Same substitute under Reaction Color for Others: the fake unit is a
+        -- friendly player and would keep the frame's own fill. Dark Mode stays dark.
+        local bs = db and db.profile.boss
+        if h.colorClass or (bs and bs.reactionColorOthers and not ns.UF_DarkThemeOn(bs)) then
             h.colorClass = false
             h.colorReaction = false
             h.colorTapped = false

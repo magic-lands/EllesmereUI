@@ -476,6 +476,26 @@ local function BuildMiniTextAndSize(W, parent, y, settingsTable, unitKey, enable
               getValue=function() return MVal("healthBarOpacity", 90) end,
               setValue=function(v) MSet("healthBarOpacity", v) end });  y = y - h
 
+        -- Reaction Color for Others, as on the main frames' Fill Color cog. Built
+        -- before the swatches, which chain to the left of it.
+        do
+            local othersTip = "Only friendly players use the fill color set here. NPCs and hostile players are colored by reaction instead: hostile, neutral, friendly and tapped, as set in Enemy Colors."
+            if unitKey == "pet" then
+                othersTip = "Colors the pet's health bar by its reaction, as set in Enemy Colors, instead of the fill color set here."
+            elseif unitKey == "boss" then
+                othersTip = "Colors boss health bars by reaction, as set in Enemy Colors, instead of the fill color set here."
+            end
+            EllesmereUI.BuildInlineCog(colorRow._leftRegion, {
+                title = "Fill Color Settings",
+                rows = {
+                    { type="toggle", label="Reaction Color for Others",
+                      tooltip=othersTip,
+                      get=function() return MVal("reactionColorOthers", false) end,
+                      set=function(v) MSet("reactionColorOthers", v) end },
+                },
+            })
+        end
+
         EllesmereUI.BuildFillColorSwatches(colorRow._leftRegion, {
             mode = FillMode,
             getCustom = function()

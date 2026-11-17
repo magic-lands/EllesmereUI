@@ -2318,6 +2318,16 @@ function ns.UF_OthersColor(unit)
     return nil
 end
 
+-- Options-preview twin: the flat color a frame previews with Reaction Color
+-- for Others on, or nil for the frame's own fill. A preview has no unit, so
+-- it stands for a hostile one, or the friendly reaction on the pet.
+function ns.UF_PreviewOthersColor(unitKey, s)
+    if not (s and s.reactionColorOthers) or unitKey == "player" then return nil end
+    local c = ns.Colors.reaction[unitKey == "pet" and 5 or 2]
+    if not c then return nil end
+    return c:GetRGB()
+end
+
 -- `unit` is optional and used only to converge the setup paint with the repaint
 -- paint (see the PostUpdateColor call at the tail of the non-dark branch). It is
 -- passed by every caller that has it; Health elements never get `__owner`

@@ -3157,6 +3157,8 @@ function ns.UFO_BuildExtrasSection(parent, y, ctx)
                 db.profile.enemyColors = db.profile.enemyColors or {}
                 db.profile.enemyColors[key] = { r = r, g = g, b = b }
                 if ns.ApplyEnemyColors then ns.ApplyEnemyColors() end
+                -- The preview shows these under Reaction Color for Others.
+                UpdatePreview()
             end,
         }
     end
